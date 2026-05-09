@@ -56,7 +56,19 @@
 			v-if="!draftlog.delayed"
 			style="display: flex; justify-content: space-between; align-items: center; margin: 0.5em 1em"
 		>
-			<div>Click on a player to display more information.</div>
+			<div style="display: flex; align-items: center; gap: 0.75em">
+				<span v-if="viewMode === 'player'">Click on a player to display more information.</span>
+				<span v-else>Pod Overview — full draft flow.</span>
+				<button
+					v-if="type === 'Draft'"
+					@click="viewMode = viewMode === 'pod' ? 'player' : 'pod'"
+					v-tooltip="viewMode === 'pod' ? 'Back to player view' : 'Show full pod card flow'"
+					style="font-size: 0.85em"
+				>
+					<font-awesome-icon :icon="viewMode === 'pod' ? ['fas', 'user'] : ['fas', 'list']" />
+					{{ viewMode === "pod" ? "Player View" : "Pod Overview" }}
+				</button>
+			</div>
 			<div>
 				<button
 					@click="reloadBoosters"
@@ -70,8 +82,13 @@
 			</div>
 		</div>
 
+		<!-- Pod Overview -->
+		<template v-if="viewMode === 'pod' && type === 'Draft'">
+			<pod-overview :draftlog="draftlog" :language="language" />
+		</template>
+
 		<!-- Table -->
-		<div>
+		<div v-if="viewMode === 'player'">
 			<ul
 				:class="{
 					'player-table': type === 'Draft' && tableSummary.length <= 8,
@@ -114,7 +131,7 @@
 		</div>
 
 		<!-- Cards of selected player -->
-		<div v-if="validSelectedUser">
+		<div v-if="validSelectedUser && viewMode === 'player'">
 			<!-- Display the log if available (contains cards) and is not delayed or is personal, otherwise only display the deck hash -->
 			<template
 				v-if="
@@ -347,6 +364,7 @@ import Decklist from "./Decklist.vue";
 import DraftLogPick from "./DraftLogPick.vue";
 import DraftLogPicksSummary from "./DraftLogPicksSummary.vue";
 import ExportDropdown from "./ExportDropdown.vue";
+import PodOverview from "./PodOverview.vue";
 import { Sortable } from "sortablejs-vue3";
 import { CardColor, CardID, UniqueCard } from "@/CardTypes";
 import { Language } from "@/Types";
@@ -362,7 +380,7 @@ let uniqueID = 0;
 
 export default defineComponent({
 	name: "DraftLog",
-	components: { Card, CardPool, DraftLogPick, DraftLogPicksSummary, Decklist, ExportDropdown, Sortable },
+	components: { Card, CardPool, DraftLogPick, DraftLogPicksSummary, Decklist, ExportDropdown, Sortable, PodOverview },
 	props: {
 		draftlog: { type: Object as PropType<DraftLog>, required: true },
 		language: { type: String as PropType<Language>, required: true },
@@ -385,6 +403,7 @@ export default defineComponent({
 		};
 		return {
 			displayOptions,
+			viewMode: "player" as "player" | "pod",
 		};
 	},
 	mounted() {
